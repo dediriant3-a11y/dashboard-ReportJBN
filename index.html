@@ -1,3 +1,14 @@
+
+
+
+
+DEDI ARIANSYAH
+
+
+index-v6
+
+Ekspor
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -127,6 +138,8 @@
                 <div class="text-3xl font-extrabold text-emerald-600" id="kpi-ps">0</div>
                 <div class="text-xs text-slate-500 mt-1">Provisioning Success</div>
             </div>
+
+
         </section>
 
         <!-- Charts Section -->
@@ -156,6 +169,36 @@
                 </div>
                 <div class="h-64 sm:h-72 flex items-center justify-center">
                     <canvas id="statusPieChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pie Chart Total Revoke -->
+        <section class="glass-card rounded-2xl p-6 shadow-sm border border-slate-200">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Total Revoke Completed &amp; Follow Up Revoke Completed</h3>
+                    <p class="text-xs text-slate-500" id="revoke-pie-subtitle">Total gabungan tanpa rincian per Witel dari kolom STATUS_MESSAGE (DATA DETAIL)</p>
+                </div>
+                <span class="p-2 bg-orange-50 text-orange-600 rounded-lg text-sm self-start sm:self-auto"><i class="fa-solid fa-chart-pie"></i></span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                <div class="md:col-span-2 h-64 sm:h-72 flex items-center justify-center">
+                    <canvas id="revokePieChart"></canvas>
+                </div>
+                <div class="space-y-3 text-sm">
+                    <div class="p-3.5 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-between">
+                        <span class="font-semibold text-orange-900">Revoke Completed</span>
+                        <span class="font-extrabold text-orange-700" id="revoke-rc-count">0</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-between">
+                        <span class="font-semibold text-amber-900">Follow Up Revoke Completed</span>
+                        <span class="font-extrabold text-amber-700" id="revoke-fu-count">0</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-between">
+                        <span class="font-semibold text-slate-800">Total Order</span>
+                        <span class="font-extrabold text-slate-900" id="revoke-total-order">0</span>
+                    </div>
                 </div>
             </div>
         </section>
@@ -235,6 +278,7 @@
 
         let psBarChartInstance = null;
         let statusPieChartInstance = null;
+        let revokePieChartInstance = null;
 
         function formatPercent(val) {
             if (val === null || val === undefined || isNaN(val)) return '-';
@@ -427,6 +471,126 @@
             });
         }
 
+        function renderRevokePieChart(revokeData) {
+            const ctx = document.getElementById('revokePieChart').getContext('2d');
+            if (revokePieChartInstance) revokePieChartInstance.destroy();
+
+            const totalOrder = revokeData.totalOrder || 0;
+            const rc = revokeData.revokeComp || 0;
+            const fu = revokeData.fuRevoke || 0;
+            const nonRevoke = Math.max(0, totalOrder - rc - fu);
+
+            const pctText = (val, base) => {
+                if (!base) return '0,00%';
+                return ((val / base) * 100).toFixed(2).replace('.', ',') + '%';
+            };
+
+            const rcPct = pctText(rc, totalOrder);
+            const fuPct = pctText(fu, totalOrder);
+            const otherPct = pctText(nonRevoke, totalOrder);
+            const totalPct = totalOrder > 0 ? '100%' : '0%';
+
+            document.getElementById('revoke-rc-count').innerText = `${formatNumber(rc)} (${rcPct})`;
+            document.getElementById('revoke-fu-count').innerText = `${formatNumber(fu)} (${fuPct})`;
+            document.getElementById('revoke-total-order').innerText = `${formatNumber(totalOrder)} (${totalPct})`;
+            document.getElementById('revoke-pie-subtitle').innerText =
+                `Total Order: ${formatNumber(totalOrder)} order (Revoke Completed: ${formatNumber(rc)} / ${rcPct}, Follow Up Revoke Completed: ${formatNumber(fu)} / ${fuPct})`;
+
+            const pieLabels = [
+                `Revoke Completed (${rcPct})`,
+                `Follow Up Revoke Completed (${fuPct})`,
+                `Order Lainnya (${otherPct})`
+            ];
+
+            const slicePercentPlugin = {
+                id: 'revokeSlicePercentPlugin',
+                afterDatasetsDraw(chart) {
+                    const { ctx: c } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    const values = chart.data.datasets[0].data || [];
+                    const sum = values.reduce((a, b) => a + b, 0);
+                    if (!sum || !meta || !meta.data) return;
+
+                    c.save();
+                    c.font = '700 11px "Plus Jakarta Sans", sans-serif';
+                    c.textAlign = 'center';
+                    c.textBaseline = 'middle';
+
+                    meta.data.forEach((arc, idx) => {
+                        const val = values[idx] || 0;
+                        if (val <= 0) return;
+                        const pct = (val / sum) * 100;
+                        const label = pctText(val, sum);
+                        const angle = (arc.startAngle + arc.endAngle) / 2;
+
+                        if (pct >= 12) {
+                            const pos = arc.tooltipPosition();
+                            c.fillStyle = '#ffffff';
+                            c.fillText(label, pos.x, pos.y);
+                        } else {
+                            const radius = arc.outerRadius + 22;
+                            const x = arc.x + Math.cos(angle) * radius;
+                            const y = arc.y + Math.sin(angle) * radius;
+                            const padX = 6;
+                            const textW = c.measureText(label).width;
+                            const boxW = textW + padX * 2;
+                            const boxH = 20;
+
+                            c.fillStyle = idx === 0 ? '#ea580c' : '#f59e0b';
+                            c.beginPath();
+                            c.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 4);
+                            c.fill();
+
+                            c.fillStyle = '#ffffff';
+                            c.fillText(label, x, y + 0.5);
+                        }
+                    });
+                    c.restore();
+                }
+            };
+
+            revokePieChartInstance = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: pieLabels,
+                    datasets: [{
+                        data: [rc, fu, nonRevoke],
+                        backgroundColor: ['#ea580c', '#f59e0b', '#cbd5e1'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: { top: 28, bottom: 12, left: 28, right: 28 }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 14,
+                                font: { family: 'Plus Jakarta Sans', size: 11 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const pct = pctText(value, total);
+                                    return ` ${context.label.split(' (')[0]}: ${formatNumber(value)} (${pct})`;
+                                }
+                            }
+                        }
+                    }
+                },
+                plugins: [slicePercentPlugin]
+            });
+        }
+
         function processWorkbook(workbook) {
             try {
                 if (!workbook.SheetNames.includes('Sheet4')) {
@@ -490,6 +654,30 @@
                     else if (cell.includes('PS/RE')) colIndices['PS_RE'] = j;
                     else if (cell.includes('PS/PI')) colIndices['PS_PI'] = j;
                     else if (cell.includes('TTI')) colIndices['TTI'] = j;
+                }
+
+                // Hitung total Revoke Completed & Follow Up Revoke Completed dari DATA DETAIL (REGIONAL_OLD == 5)
+                const revokeTotal = { revokeComp: 0, fuRevoke: 0, total: 0, totalOrder: 0 };
+
+                if (workbook.SheetNames.includes('DATA DETAIL')) {
+                    const detailSheet = workbook.Sheets['DATA DETAIL'];
+                    const detailRows = XLSX.utils.sheet_to_json(detailSheet, { defval: '' });
+
+                    detailRows.forEach(r => {
+                        const regOld = String(r['REGIONAL_OLD'] ?? '').trim();
+                        if (regOld !== '5' && regOld !== '5.0') return;
+
+                        revokeTotal.totalOrder += 1;
+
+                        const statusMsg = String(r['STATUS_MESSAGE'] ?? '').trim();
+                        if (statusMsg.startsWith('Revoke Completed')) {
+                            revokeTotal.revokeComp += 1;
+                            revokeTotal.total += 1;
+                        } else if (statusMsg.startsWith('Follow Up Revoke Completed')) {
+                            revokeTotal.fuRevoke += 1;
+                            revokeTotal.total += 1;
+                        }
+                    });
                 }
 
                 const tbody = document.getElementById('table-body');
@@ -568,6 +756,7 @@
                     qc2: totalQC2,
                     ps: totalPS
                 });
+                renderRevokePieChart(revokeTotal);
 
                 showStatus('<i class="fa-solid fa-circle-check mr-2"></i> Data berhasil dimuat dan diperbarui dari Sheet4!', 'success');
 
