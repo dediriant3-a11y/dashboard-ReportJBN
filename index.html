@@ -38,12 +38,12 @@
                             <i class="fa-solid fa-chart-line text-2xl"></i>
                         </span>
                         <div class="flex-1">
-    <h1 class="text-lg sm:text-xl md:text-2xl lg:text-3xl font-extrabold tracking-tight uppercase whitespace-nowrap">
-        PROVISIONING NEW SALES INDIBIZ MTD DESEMBER 2026
-    </h1>
-    <p class="text-sm sm:text-base font-semibold text-red-100 tracking-wide uppercase">
-        Jatim Bali Nusra (Segmen SME)
-    </p>
+                            <h1 class="text-lg sm:text-xl md:text-2xl lg:text-3xl font-extrabold tracking-tight uppercase whitespace-nowrap">
+                                PROVISIONING NEW SALES INDIBIZ MTD DESEMBER 2026
+                            </h1>
+                            <p class="text-sm sm:text-base font-semibold text-red-100 tracking-wide uppercase">
+                                Jatim Bali Nusra (Segmen SME)
+                            </p>
                             
                             <div class="text-red-100 text-xs sm:text-sm mt-1 space-y-0.5" id="subtitle-info">
                                 <p id="info-tgl-report"><i class="fa-regular fa-calendar-check mr-1"></i> Tanggal Report : -</p>
@@ -127,8 +127,6 @@
                 <div class="text-3xl font-extrabold text-emerald-600" id="kpi-ps">0</div>
                 <div class="text-xs text-slate-500 mt-1">Provisioning Success</div>
             </div>
-
-
         </section>
 
         <!-- Charts Section -->
@@ -316,7 +314,6 @@
         }
 
         function renderCharts(witelNames, ttiValues, psPiValues, totalStatusData) {
-            // 1. Render Bar Chart (TTI COMPLY vs PS/PI Per Witel)
             const barCtx = document.getElementById('psBarChart').getContext('2d');
             if (psBarChartInstance) psBarChartInstance.destroy();
 
@@ -405,7 +402,6 @@
                 }
             });
 
-            // 2. Render Pie Chart (Grafik Komposisi Status)
             const pieCtx = document.getElementById('statusPieChart').getContext('2d');
             if (statusPieChartInstance) statusPieChartInstance.destroy();
 
@@ -514,8 +510,14 @@
 
                         if (pct >= 12) {
                             const pos = arc.tooltipPosition();
+                            c.save();
+                            c.shadowColor = 'rgba(15, 23, 42, 0.45)';
+                            c.shadowBlur = 4;
+                            c.shadowOffsetX = 0;
+                            c.shadowOffsetY = 1;
                             c.fillStyle = '#ffffff';
                             c.fillText(label, pos.x, pos.y);
+                            c.restore();
                         } else {
                             const radius = arc.outerRadius + 22;
                             const x = arc.x + Math.cos(angle) * radius;
@@ -544,7 +546,8 @@
                     labels: pieLabels,
                     datasets: [{
                         data: [rc, fu, nonRevoke],
-                        backgroundColor: ['#ea580c', '#f59e0b', '#cbd5e1'],
+                        backgroundColor: ['#ea580c', '#f59e0b', '#64748b'],
+                        hoverBackgroundColor: ['#c2410c', '#d97706', '#475569'],
                         borderWidth: 2,
                         borderColor: '#ffffff'
                     }]
@@ -645,7 +648,6 @@
                     else if (cell.includes('TTI')) colIndices['TTI'] = j;
                 }
 
-                // Hitung total Revoke Completed & Follow Up Revoke Completed dari DATA DETAIL (REGIONAL_OLD == 5)
                 const revokeTotal = { revokeComp: 0, fuRevoke: 0, total: 0, totalOrder: 0 };
 
                 if (workbook.SheetNames.includes('DATA DETAIL')) {
@@ -794,3 +796,4 @@
     </script>
 </body>
 </html>
+```[cite: 1, 2, 3]
